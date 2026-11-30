@@ -1,6 +1,6 @@
 // Authors: Alan Jimenez, Arian Golkari , Adom Danso
 // Course: CMPT 1109
-// Date: [Submission Date]
+// Date: 24th November, 2026
 // Purpose: Solution to group project
 
 #include <iostream>
@@ -44,11 +44,6 @@ struct GameRecord
     int yearsPlayed = 0;
 };
 
-vector<GameRecord> gameHistory;
-int bestInitialBoard[BOARD_SIZE][BOARD_SIZE] = {};
-int bestLivingCells = NO_BEST_GAME;
-bool hasBestGame = false;
-
 void displayMenu();
 bool validateChoice(int userChoice);
 void displayBoard(const int board[][BOARD_SIZE], int rows, int cols, bool csvFormat = false);
@@ -62,12 +57,12 @@ void calculateNextYear(const int currentBoard[][BOARD_SIZE], int nextBoard[][BOA
 bool boardsAreEqual(const int board1[][BOARD_SIZE], const int board2[][BOARD_SIZE]);
 void copyBoard(const int source[][BOARD_SIZE], int destination[][BOARD_SIZE]);
 int simulateGame(const int startingBoard[][BOARD_SIZE], int &yearsPlayed, bool displayEachYear);
-GameRecord runAndRecordGame(const int startingBoard[][BOARD_SIZE], bool displayEachYear);
+GameRecord runAndRecordGame(const int startingBoard[][BOARD_SIZE], bool displayEachYear, vector<GameRecord> &gameHistory);
 int getPositiveInteger(string message);
 double getProbability();
-void displayGameStatistics();
-void runRandomExperiments();
-void displayBestInitialBoard();
+void displayGameStatistics(const vector<GameRecord> &gameHistory);
+void runRandomExperiments(vector<GameRecord> &gameHistory);
+void displayBestInitialBoard(int bestInitialBoard[][BOARD_SIZE], int &bestLivingCells, bool &hasBestGame, const vector<GameRecord> &gameHistory);
 
 // Arian - Main menu
 int main()
@@ -75,6 +70,11 @@ int main()
     const int NUMBER_OF_ROWS = BOARD_SIZE;
     const int NUMBER_OF_COLUMNS = BOARD_SIZE;
     int initialBoard[NUMBER_OF_ROWS][NUMBER_OF_COLUMNS] = {};
+    int bestInitialBoard[BOARD_SIZE][BOARD_SIZE] = {};
+    int bestLivingCells = NO_BEST_GAME;
+    bool hasBestGame = false;
+
+    vector<GameRecord> gameHistory;
 
     int userInput;
     string line, extra;
@@ -113,19 +113,19 @@ int main()
             getCSVFILE(initialBoard, NUMBER_OF_ROWS, NUMBER_OF_COLUMNS);
             break;
         case PLAY_GAME:
-            runAndRecordGame(initialBoard, true);
+            runAndRecordGame(initialBoard, true, gameHistory);
             break;
         case SEED_CELLS:
             seedRandomCells(initialBoard, NUMBER_OF_ROWS, NUMBER_OF_COLUMNS);
             break;
         case REPORT_STATISTICS:
-            displayGameStatistics();
+            displayGameStatistics(gameHistory);
             break;
         case RANDOM_EXPERIMENTS:
-            runRandomExperiments();
+            runRandomExperiments(gameHistory);
             break;
         case DISPLAY_BEST_BOARD:
-            displayBestInitialBoard();
+            displayBestInitialBoard(bestInitialBoard, bestLivingCells, hasBestGame, gameHistory);
             break;
         }
 
@@ -184,6 +184,7 @@ bool validateCSV(ifstream &file, int rows, int cols, int board[][BOARD_SIZE])
     string line, cell;
     int rowCount = 0;
 
+    // checks each row and column for valid values
     while (getline(file, line))
     {
         if (!line.empty() && line.back() == '\r')
@@ -195,6 +196,7 @@ bool validateCSV(ifstream &file, int rows, int cols, int board[][BOARD_SIZE])
             return false;
         }
 
+        // makes sure the user only enters one integer
         stringstream sline(line);
         int colCount = 0;
         while (getline(sline, cell, ','))
@@ -391,6 +393,7 @@ int checkAdjacentCells(const int board[][BOARD_SIZE], int row, int col)
     return numberOfLiveNeighbours;
 }
 
+// applies the game rules without changing the current board
 void calculateNextYear(const int currentBoard[][BOARD_SIZE], int nextBoard[][BOARD_SIZE])
 {
     for (int row = 0; row < BOARD_SIZE; row++)
@@ -490,7 +493,7 @@ int simulateGame(const int startingBoard[][BOARD_SIZE], int &yearsPlayed, bool d
 }
 
 // Alan - Game statistics
-GameRecord runAndRecordGame(const int startingBoard[][BOARD_SIZE], bool displayEachYear)
+GameRecord runAndRecordGame(const int startingBoard[][BOARD_SIZE], bool displayEachYear, vector<GameRecord> &gameHistory)
 {
     GameRecord newRecord;
     // saves the board before the game starts
@@ -543,7 +546,7 @@ double getProbability()
     }
 }
 
-void displayGameStatistics()
+void displayGameStatistics(const vector<GameRecord> &gameHistory)
 {
     if (gameHistory.empty())
     {
@@ -566,7 +569,7 @@ void displayGameStatistics()
     cout << "=====================================" << endl;
 }
 
-void runRandomExperiments()
+void runRandomExperiments(vector<GameRecord> &gameHistory)
 {
     int numberOfGames = getPositiveInteger("How many games would you like to play? ");
     if (numberOfGames == INVALID_POSITIVE_INTEGER)
@@ -585,6 +588,7 @@ void runRandomExperiments()
 
     cout << endl;
     cout << "Starting random experiments..." << endl;
+    // generates a new random starting board for each game
     for (int game = 0; game < numberOfGames; game++)
     {
         int randomBoard[BOARD_SIZE][BOARD_SIZE] = {};
@@ -603,7 +607,7 @@ void runRandomExperiments()
             }
         }
 
-        GameRecord result = runAndRecordGame(randomBoard, false);
+        GameRecord result = runAndRecordGame(randomBoard, false, gameHistory);
         cout << "Completed game " << game + 1 << " / " << numberOfGames
              << " | Living cells at end: " << result.livingCells << endl;
     }
@@ -611,7 +615,7 @@ void runRandomExperiments()
     cout << "All random experiments completed!" << endl;
 }
 
-void displayBestInitialBoard()
+void displayBestInitialBoard(int bestInitialBoard[][BOARD_SIZE], int &bestLivingCells, bool &hasBestGame, const vector<GameRecord> &gameHistory)
 {
     bestLivingCells = NO_BEST_GAME;
     hasBestGame = false;
